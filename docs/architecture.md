@@ -11,10 +11,13 @@ ROGNAROK SCANNER построен как модульное приложение
 ```mermaid
 flowchart TD
     User[Пользователь] --> CLI[Консольный интерфейс CLI: click]
+    User --> TUI[Терминальный интерфейс TUI: textual]
     User --> GUI[Графический интерфейс GUI: PySide6]
 
     CLI --> CLIParser[Разбор команд и аргументов]
     CLIParser --> Scanner[NetworkScanner]
+    TUI --> TUIViews[Обзор / Сканер / Логи / Настройки]
+    TUIViews --> Scanner
 
     GUI --> MainWindow[Главное окно]
     MainWindow --> Worker[Фоновый GUI Worker]
@@ -27,12 +30,14 @@ flowchart TD
     Scanner --> Logger[loguru: системные логи на английском]
 
     CLI --> Localization[Localization Manager]
+    TUI --> Localization
     GUI --> Localization
     Exceptions --> Localization
     Localization --> RU[locales/ru.json]
     Localization --> EN[locales/en.json]
 
     Models --> CLIOutput[Табличный вывод CLI]
+    Models --> TUITable[Таблица результатов TUI]
     Models --> GUITable[Таблица результатов GUI]
 ```
 
@@ -46,7 +51,8 @@ ROGNAROK SCANNER
 |-- src/
 |   `-- rognarok_scanner/
 |       |-- core/                  # Сетевой движок, модели, исключения, логирование
-|       |-- cli/                   # Консольный интерфейс click
+|       |-- cli/                   # Консольные команды click
+|       |-- tui/                   # Полноэкранный терминальный интерфейс Textual
 |       |-- gui/                   # Графический интерфейс PySide6
 |       |-- localization/          # Менеджер локализации
 |       `-- locales/               # JSON-файлы переводов ru/en
@@ -65,16 +71,17 @@ ROGNAROK SCANNER
 | `core.logging` | Настройка `loguru` для системных логов |
 | `localization.manager` | Загрузка переводов и форматирование сообщений |
 | `cli.main` | Команды `ping` и `traceroute`, параметры `--parallel` и `--lang` |
+| `tui.app` | Полноэкранная терминальная программа с навигацией через `Tab`, `Shift+Tab`, стрелки и функциональные клавиши |
 | `gui.app` | Главное окно, таблица результатов, прогресс, переключатель языка |
 
 ## 1.5. Поток данных
 
-1. Пользователь вводит узел или список узлов в CLI/GUI.
+1. Пользователь вводит узел или список узлов в CLI/TUI/GUI.
 2. Интерфейс передает данные в `NetworkScanner`.
 3. Сканер создает асинхронные задачи и ограничивает параллелизм через `asyncio.Semaphore`.
 4. `icmplib` выполняет ICMP-запросы.
 5. Результаты преобразуются в `PingResult` или `TraceRouteResult`.
-6. CLI выводит таблицу в терминал, GUI обновляет таблицу и индикатор прогресса.
+6. CLI выводит таблицу в терминал, TUI обновляет таблицу Textual, GUI обновляет таблицу и индикатор прогресса.
 7. Ошибки переводятся через `LocalizationManager`, а технические детали записываются в лог.
 
 ## 1.6. Обоснование архитектурных решений
@@ -86,4 +93,3 @@ ROGNAROK SCANNER
 `PySide6` выбран для GUI, так как является зрелым кроссплатформенным Qt-binding и подходит для настольных приложений Windows/Linux.
 
 `click` выбран для CLI, так как обеспечивает читаемое описание команд, типизацию параметров и удобную обработку ошибок.
-

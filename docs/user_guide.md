@@ -2,16 +2,16 @@
 
 ## 1. Назначение приложения
 
-ROGNAROK SCANNER предназначен для быстрой диагностики доступности сетевых узлов и анализа маршрутов. Пользователь может работать с приложением двумя способами:
+ROGNAROK SCANNER предназначен для быстрой диагностики доступности сетевых узлов и анализа маршрутов. Приложение поддерживает два режима работы:
 
-- через консольный интерфейс CLI;
-- через графический интерфейс GUI.
+- GUI — графический интерфейс;
+- CLI — консольные команды для автоматизации.
 
-Оба интерфейса используют один сетевой движок, поэтому результаты и обработка ошибок остаются одинаковыми.
+В актуальной версии оба режима могут запускаться через один общий вход `rognarok-scanner`.
 
 ## 2. Запуск без сборки приложения
 
-Запуск без сборки удобен во время разработки, тестирования и демонстрации дипломного проекта. В этом режиме приложение стартует напрямую из исходного кода.
+Запуск без сборки используется во время разработки и демонстрации проекта. В этом режиме приложение стартует напрямую из исходного кода.
 
 ### 2.1. Windows
 
@@ -20,18 +20,44 @@ cd C:\Users\Valkiria\Documents\SenokosScaner
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-$env:PYTHONPATH='src'
-python -m rognarok_scanner.cli.main --help
-python -m rognarok_scanner.gui.app
+python -m pip install -e .
+rognarok-scanner
 ```
 
-Если PowerShell запрещает запуск скриптов активации, можно использовать:
+CLI без сборки:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+rognarok-scanner --help
+rognarok-scanner ping google.com --parallel 10 --lang ru
+rognarok-scanner traceroute google.com --lang ru
+```
+
+Если проект не установлен и выполнить `python -m rognarok_scanner.app`, Python выдаст `ModuleNotFoundError: No module named 'rognarok_scanner'`. Это нормально для `src`-структуры проекта: пакет лежит в каталоге `src/`, а не в корне. Исправление: установить проект командой `python -m pip install -e .`.
+
+Если после установки команда `rognarok-scanner` не распознается, значит папка пользовательских скриптов Python не находится в `PATH`. В таком случае доступны два варианта.
+
+Вариант 1: запускать через модуль:
+
+```powershell
+python -m rognarok_scanner.app --help
+python -m rognarok_scanner.app tui
+python -m rognarok_scanner.app ping google.com --parallel 10 --lang ru
+```
+
+Вариант 2: временно добавить папку Scripts в текущий PowerShell:
+
+```powershell
+$userBase = python -m site --user-base
+$env:PATH += ";$userBase\Scripts"
+rognarok-scanner --help
+```
+
+Разовый запуск без установки в текущем окне PowerShell:
+
+```powershell
 $env:PYTHONPATH='src'
-.\.venv\Scripts\python.exe -m rognarok_scanner.gui.app
+python -m rognarok_scanner.app --help
+python -m rognarok_scanner.app ping google.com --parallel 10 --lang ru
 ```
 
 ### 2.2. Linux
@@ -41,13 +67,24 @@ cd ~/SenokosScaner
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-export PYTHONPATH=src
-python -m rognarok_scanner.cli.main --help
-python -m rognarok_scanner.gui.app
+python -m pip install -e .
+rognarok-scanner
 ```
 
-Для ICMP-операций в Linux могут потребоваться права root или настройка capabilities для Python/собранного бинарного файла.
+CLI без сборки:
+
+```bash
+rognarok-scanner --help
+rognarok-scanner ping google.com --parallel 10 --lang ru
+rognarok-scanner traceroute google.com --lang en
+```
+
+Разовый запуск без установки:
+
+```bash
+export PYTHONPATH=src
+python -m rognarok_scanner.app --help
+```
 
 ### 2.3. macOS
 
@@ -56,41 +93,131 @@ cd ~/SenokosScaner
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-export PYTHONPATH=src
-python -m rognarok_scanner.cli.main --help
-python -m rognarok_scanner.gui.app
-```
-
-На macOS при первом запуске GUI система может запросить разрешение на открытие приложения или доступ к сети.
-
-## 3. CLI: доступные команды
-
-Консольный интерфейс запускается командой:
-
-```powershell
-python -m rognarok_scanner.cli.main COMMAND
-```
-
-После установки проекта в editable-режиме можно использовать короткую команду:
-
-```powershell
-net-tool COMMAND
-```
-
-Установка editable-режима:
-
-```powershell
 python -m pip install -e .
+rognarok-scanner
 ```
 
-### 3.1. Общая справка
+CLI без сборки:
+
+```bash
+rognarok-scanner ping 1.1.1.1 --parallel 10 --lang ru
+```
+
+Разовый запуск без установки:
+
+```bash
+export PYTHONPATH=src
+python -m rognarok_scanner.app ping 1.1.1.1 --parallel 10 --lang ru
+```
+
+## 3. Запуск после сборки
+
+После сборки PyInstaller пользователь получает один файл.
+
+Windows:
 
 ```powershell
-python -m rognarok_scanner.cli.main --help
+.\rognarok-scanner.exe
+.\rognarok-scanner.exe gui
+.\rognarok-scanner.exe ping google.com --parallel 10 --lang ru
+.\rognarok-scanner.exe traceroute google.com --lang en
 ```
 
-Выводит список доступных команд:
+Linux/macOS:
+
+```bash
+./rognarok-scanner
+./rognarok-scanner gui
+./rognarok-scanner ping google.com --parallel 10 --lang ru
+./rognarok-scanner traceroute google.com --lang en
+```
+
+Запуск без аргументов открывает графический интерфейс.
+
+## 4. CLI: доступные команды
+
+В проекте есть два терминальных режима:
+
+- TUI — полноэкранный интерфейс в терминале;
+- классические команды `ping` и `traceroute` для совместимости и автоматизации.
+
+Основной удобный режим для человека — TUI.
+
+### 4.1. TUI режим
+
+Внешний вид TUI в PowerShell:
+
+![TUI режим ROGNAROK SCANNER в PowerShell](../image/tui_powershell.png)
+
+Запуск:
+
+```powershell
+rognarok-scanner tui
+net-tool
+net-tool tui
+```
+
+TUI содержит разделы:
+
+| Раздел | Назначение |
+|---|---|
+| `Обзор` | Текстовая карта `LOCAL -> host`, средний RTT и число измерений |
+| `Сканер` | Ввод целей, загрузка TXT, запуск Ping/Traceroute |
+| `Логи` | Просмотр `logs/app.log` |
+| `Настройки` | Параллелизм, тайм-аут, source IP, язык |
+
+Управление:
+
+| Клавиша | Действие |
+|---|---|
+| `↑` / `↓` | Перемещение по разделам |
+| `Enter` | Открыть выбранный раздел |
+| `Tab` | Перейти к следующему полю, кнопке или таблице |
+| `Shift+Tab` | Перейти к предыдущему полю |
+| `F5` | Запустить Ping |
+| `F6` | Запустить Traceroute |
+| `F7` | Запустить Ping + Traceroute |
+| `Ctrl+S` | Сохранить список целей и настройки |
+| `q` | Выход |
+
+Редактирование целей без мышки:
+
+1. Откройте раздел `Сканер`.
+2. Нажимайте `Tab`, пока курсор не окажется в большом поле со списком целей.
+3. Редактируйте список как обычный многострочный текст: `Enter` добавляет строку, `Backspace` и `Delete` удаляют символы.
+4. Нажмите `Ctrl+S`, чтобы сохранить список.
+
+`Shift+Tab` двигает фокус в обратном порядке, если нужно вернуться к предыдущему полю или кнопке.
+
+Загрузка TXT:
+
+1. Откройте раздел `Сканер`.
+2. Нажимайте `Tab`, пока фокус не перейдет в поле пути.
+3. В поле пути укажите файл, например `examples/hosts.txt`.
+4. Нажмите `Tab` до кнопки `[TXT] Загрузить`.
+5. Нажмите `Enter`.
+
+Формат файла:
+
+```text
+1.1.1.1
+yandex.ru
+google.com
+```
+
+TUI сохраняет список целей и настройки в профиле пользователя, поэтому после выхода их не нужно вводить заново.
+
+### 4.2. Общая справка командного режима
+
+```powershell
+rognarok-scanner --help
+```
+
+Пример консольного вывода:
+
+![Вывод CLI-команды ROGNAROK SCANNER](../image/CLI.png)
+
+Выводит список команд:
 
 ```text
 Commands:
@@ -98,33 +225,33 @@ Commands:
   traceroute  Run traceroute for a host.
 ```
 
-### 3.2. Команда ping
+### 4.3. Команда ping
 
-Команда `ping` проверяет доступность одного узла или списка узлов из файла.
+Команда `ping` проверяет один узел или список узлов из файла.
 
 Синтаксис:
 
 ```powershell
-python -m rognarok_scanner.cli.main ping TARGET --parallel N --lang ru|en
+rognarok-scanner ping TARGET --parallel N --lang ru|en
 ```
 
 Параметры:
 
-| Параметр | Обязательный | Описание |
-|---|---|---|
-| `TARGET` | да | Домен, IP-адрес или путь к файлу со списком узлов |
-| `--parallel` | нет | Максимальное число одновременных проверок, по умолчанию `10` |
-| `--lang` | нет | Язык пользовательского вывода: `ru` или `en`, по умолчанию `ru` |
+| Параметр | Описание |
+|---|---|
+| `TARGET` | Домен, IP-адрес или путь к файлу со списком узлов |
+| `--parallel` | Количество одновременных проверок, по умолчанию `10` |
+| `--lang` | Язык вывода: `ru` или `en` |
 
 Примеры:
 
 ```powershell
-python -m rognarok_scanner.cli.main ping google.com --parallel 10 --lang ru
-python -m rognarok_scanner.cli.main ping 1.1.1.1 --parallel 5 --lang en
-python -m rognarok_scanner.cli.main ping hosts.txt --parallel 50 --lang ru
+rognarok-scanner ping google.com --parallel 10 --lang ru
+rognarok-scanner ping 1.1.1.1 --parallel 5 --lang en
+rognarok-scanner ping hosts.txt --parallel 50 --lang ru
 ```
 
-Файл `hosts.txt` должен содержать по одному узлу на строку:
+Файл `hosts.txt`:
 
 ```text
 google.com
@@ -141,21 +268,21 @@ cloudflare.com
 google.com | 142.250.185.14 | 12.4 | 0.8 | Доступен
 ```
 
-### 3.3. Команда traceroute
+### 4.4. Команда traceroute
 
 Команда `traceroute` строит маршрут до одного узла.
 
 Синтаксис:
 
 ```powershell
-python -m rognarok_scanner.cli.main traceroute HOST --lang ru|en
+rognarok-scanner traceroute HOST --lang ru|en
 ```
 
 Примеры:
 
 ```powershell
-python -m rognarok_scanner.cli.main traceroute google.com --lang ru
-python -m rognarok_scanner.cli.main traceroute 1.1.1.1 --lang en
+rognarok-scanner traceroute google.com --lang ru
+rognarok-scanner traceroute 1.1.1.1 --lang en
 ```
 
 Формат вывода:
@@ -163,71 +290,136 @@ python -m rognarok_scanner.cli.main traceroute 1.1.1.1 --lang en
 ```text
  1 | 192.168.1.1 | 1.2 ms
  2 | 10.10.0.1   | 4.8 ms
- 3 | 1.1.1.1     | 9.1 ms
 ```
 
-## 4. GUI: работа с графическим интерфейсом
+## 5. GUI: работа с графическим интерфейсом
 
-GUI запускается командой:
+GUI открывается командами:
 
 ```powershell
-python -m rognarok_scanner.gui.app
+rognarok-scanner
+rognarok-scanner gui
 ```
 
-После запуска пользователь видит главное окно ROGNAROK SCANNER. В нем доступны:
+Главное окно графического интерфейса:
 
+![Главное окно GUI ROGNAROK SCANNER](../image/GUI_Win.png)
+
+Интерфейс содержит:
+
+- боковую панель навигации с рабочими разделами `Обзор`, `Сканер`, `Логи`, `Настройки`;
+- заголовок и краткое описание режима;
 - переключатель языка `RU/EN`;
-- поле ввода списка узлов;
-- кнопка `Ping`;
-- кнопка `Traceroute`;
-- кнопка `Ping + Traceroute`;
-- кнопка `Прервать`;
-- таблица результатов;
+- карточки сводки: количество целей, доступные узлы, ошибки, средний RTT;
+- поле ввода целей;
+- кнопки `Ping`, `Traceroute`, `Ping + Traceroute`, `Прервать`;
+- таблицу результатов;
 - индикатор прогресса;
-- строка состояния.
+- строку состояния.
 
-### 4.1. Проверка доступности узлов
+### 5.1. Раздел «Обзор»
 
-1. Введите один или несколько узлов в поле ввода. Каждый узел должен находиться на отдельной строке.
-2. Выберите язык интерфейса через переключатель `RU/EN`.
+Раздел `Обзор` показывает визуальную карту диагностики. В ней отображаются:
+
+- локальный узел;
+- проверяемые хосты;
+- связи между локальным узлом и целями;
+- цветовой признак ошибки;
+- график RTT по полученным результатам.
+
+Этот раздел нужен для быстрой визуальной оценки: сколько узлов отвечают, есть ли ошибки и как распределяются задержки.
+
+Важно: левая часть графика не показывает физический маршрут и не является traceroute-схемой. Это карта доступности. `LOCAL` — текущий компьютер, линии ведут к проверяемым целям, а подпись RTT рядом с целью показывает среднюю задержку этого узла по полученным результатам.
+
+Пример раздела с визуальной картой целей и графиком RTT:
+
+![Раздел обзора сети](../image/menu_view.png)
+
+### 5.2. Раздел «Сканер»
+
+1. Введите узлы в поле целей, по одному на строку.
+2. Выберите язык.
 3. Нажмите `Ping`.
-4. Дождитесь заполнения таблицы.
+4. Дождитесь заполнения таблицы и обновления карточек сводки.
 
-### 4.2. Анализ маршрута
+Для массовой загрузки можно нажать `Загрузить TXT` и выбрать файл со списком узлов. Формат файла:
+
+```text
+1.1.1.1
+yandex.ru
+google.com
+cloudflare.com
+```
+
+Пример такого файла находится в `examples/hosts.txt`.
+
+Список целей автоматически сохраняется при закрытии приложения и восстанавливается при следующем запуске. Также сохраняются тайм-аут, параллелизм и выбранный source IP.
+
+Таблица результатов содержит расширенные поля:
+
+| Колонка | Назначение |
+|---|---|
+| `Операция` | Показывает, откуда пришла строка: `Ping` или `Traceroute` |
+| `Узел` | Исходный host или IP |
+| `Hop` | Номер перехода для traceroute, `-` для ping |
+| `IP` | IP-адрес ответа |
+| `RTT` | Время ответа |
+| `Jitter` | Разброс задержки для ping |
+| `Статус` | Итог операции |
+| `Детали` | Ошибка или дополнительное описание перехода |
+
+### 5.3. Трассировка маршрута
 
 1. Введите узел или список узлов.
 2. Нажмите `Traceroute`.
-3. В таблице появятся сведения о последнем полученном переходе и статус операции.
+3. В таблице появятся отдельные строки для каждого перехода маршрута.
 
-### 4.3. Совмещенная диагностика
+### 5.4. Совмещенный режим
 
-Кнопка `Ping + Traceroute` запускает проверку доступности и трассировку маршрута из одного окна. Этот режим полезен, когда нужно одновременно понять, отвечает ли узел и на каком участке маршрута возникает проблема.
+Кнопка `Ping + Traceroute` запускает проверку доступности и анализ маршрута из одного окна. В таблице строки помечаются по типу операции, поэтому пользователь видит, где результат `Ping`, а где отдельные hop-строки `Traceroute`.
 
-### 4.4. Прерывание операции
+### 5.5. Раздел «Логи»
 
-Во время выполнения активна кнопка `Прервать`. При нажатии приложение устанавливает флаг отмены в `NetworkScanner`, после чего активная операция завершается с локализованным статусом отмены.
+Раздел `Логи` показывает содержимое `logs/app.log`. Он нужен для диагностики ошибок backend-слоя, ICMP-разрешений и сетевых исключений.
 
-## 5. Ошибки и права доступа
+Пример раздела логов:
 
-ICMP может требовать повышенных прав. Если прав недостаточно, пользователь увидит сообщение:
+![Раздел логов приложения](../image/Log.png)
 
-```text
-Для ICMP-операций требуются права администратора/root
-```
+### 5.6. Раздел «Настройки»
+
+Раздел `Настройки` содержит:
+
+- выбор сетевого интерфейса/source IP;
+- тайм-аут ICMP-запросов;
+- количество параллельных задач.
+
+Если выбрать конкретный IP-адрес, он передается в `icmplib` как параметр `source`. Это позволяет выполнять проверку через выбранный локальный адрес, если на машине доступно несколько сетевых интерфейсов.
+
+Пример раздела настроек:
+
+![Раздел настроек приложения](../image/setting.png)
+
+### 5.7. Прерывание операции
+
+Кнопка `Прервать` активна во время выполнения. Она устанавливает флаг отмены и завершает активную операцию с локализованным статусом.
+
+## 6. Ошибки и права доступа
+
+ICMP может требовать повышенных прав. Если прав недостаточно, приложение покажет локализованную ошибку.
 
 Рекомендации:
 
-- в Windows запустить терминал от имени администратора;
-- в Linux запустить приложение через `sudo` или настроить capabilities;
-- в macOS подтвердить разрешения безопасности, если система их запрашивает.
+- Windows: запускать терминал или `.exe` от имени администратора;
+- Linux: использовать `sudo` или настроить capabilities;
+- macOS: подтвердить запуск приложения в настройках безопасности.
 
-## 6. Где искать логи
+## 7. Логи
 
-Системные логи записываются в каталог:
+Системные логи записываются в:
 
 ```text
 logs/app.log
 ```
 
-Логи предназначены для разработчика и ведутся на английском языке. Пользовательские сообщения в CLI и GUI локализуются отдельно.
-
+Логи ведутся на английском языке, а пользовательские уведомления отображаются на выбранном языке.

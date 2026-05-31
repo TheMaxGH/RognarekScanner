@@ -21,12 +21,80 @@ ROGNAROK SCANNER — кроссплатформенная утилита на Py
 ## Быстрый запуск
 
 ```powershell
-python -m pip install -r requirements.txt
-$env:PYTHONPATH='src'
-python -m rognarok_scanner.cli.main ping google.com --parallel 10 --lang ru
-python -m rognarok_scanner.cli.main traceroute google.com --lang ru
-python -m rognarok_scanner.gui.app
+python -m pip install -e .
+rognarok-scanner
+rognarok-scanner tui
+rognarok-scanner ping google.com --parallel 10 --lang ru
+rognarok-scanner traceroute google.com --lang ru
 ```
+
+Проект использует `src`-структуру. Поэтому команда `python -m rognarok_scanner.app` работает только после установки проекта через `python -m pip install -e .` или после ручной установки переменной `PYTHONPATH=src` в текущем терминале.
+
+Если после `python -m pip install -e .` PowerShell пишет, что `rognarok-scanner` не распознан, значит пользовательская папка Python Scripts не добавлена в `PATH`. В этом случае можно запускать через модуль:
+
+```powershell
+python -m rognarok_scanner.app tui
+python -m rognarok_scanner.app ping google.com --parallel 10 --lang ru
+```
+
+Или временно добавить Scripts в текущий PowerShell:
+
+```powershell
+$userBase = python -m site --user-base
+$env:PATH += ";$userBase\Scripts"
+rognarok-scanner --help
+```
+
+Разовый запуск без установки в PowerShell:
+
+```powershell
+$env:PYTHONPATH='src'
+python -m rognarok_scanner.app --help
+```
+
+Приложение использует шрифт из каталога `fonts/`. При сборке PyInstaller этот каталог добавляется в единый исполняемый файл.
+
+Для массовой загрузки целей в GUI можно использовать кнопку `Загрузить TXT`. Пример файла:
+
+```text
+examples/hosts.txt
+```
+
+## TUI режим
+
+Для работы прямо в терминале доступен полноэкранный TUI:
+
+```powershell
+rognarok-scanner tui
+net-tool
+net-tool tui
+```
+
+Управление:
+
+- `↑` / `↓` — выбор раздела;
+- `Enter` — открыть раздел;
+- `Tab` — перейти к следующему полю, кнопке или таблице;
+- `Shift+Tab` — перейти к предыдущему полю;
+- `F5` — Ping;
+- `F6` — Traceroute;
+- `F7` — Ping + Traceroute;
+- `Ctrl+S` — сохранить список целей и настройки;
+- `q` — выход.
+
+## Скриншоты приложения
+
+### Графический интерфейс
+
+![Главное окно GUI ROGNAROK SCANNER](image/GUI_Win.png)
+
+### Терминальный интерфейс TUI
+
+![TUI режим в PowerShell](image/tui_powershell.png)
+
+### Консольный вывод CLI
+
+![Вывод CLI-команды](image/CLI.png)
 
 Для разработки и запуска тестов:
 
@@ -36,6 +104,34 @@ python -m pytest
 ```
 
 На некоторых ОС ICMP-операции требуют прав администратора или root. В этом случае приложение выводит локализованное сообщение об ошибке.
+
+## Релизный запуск
+
+После сборки GitHub Actions пользователь получает один исполняемый файл:
+
+```text
+rognarok-scanner.exe      # Windows
+rognarok-scanner          # Linux/macOS
+```
+
+Примеры:
+
+```powershell
+.\rognarok-scanner.exe
+.\rognarok-scanner.exe ping google.com --parallel 10 --lang ru
+```
+
+## Иконка приложения
+
+Иконка приложения находится в каталоге `assets/`:
+
+```text
+assets/rognarok_icon.svg
+assets/rognarok_icon.png
+assets/rognarok_icon.ico
+```
+
+GUI использует `rognarok_icon.png` как иконку окна. PyInstaller использует `rognarok_icon.ico` как иконку собранного Windows `.exe`.
 
 ## Документация
 

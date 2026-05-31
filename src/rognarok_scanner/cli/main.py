@@ -11,6 +11,7 @@ from rognarok_scanner.core.exceptions import ScannerError
 from rognarok_scanner.core.logging import configure_logging
 from rognarok_scanner.core.scanner import NetworkScanner
 from rognarok_scanner.localization import LocalizationManager
+from rognarok_scanner.tui.app import main as tui_main
 
 
 def _read_hosts(target: str) -> list[str]:
@@ -48,11 +49,21 @@ def _print_ping_table(results: list[object], i18n: LocalizationManager) -> None:
         )
 
 
-@click.group()
-def cli() -> None:
+@click.group(invoke_without_command=True)
+@click.pass_context
+def cli(ctx: click.Context) -> None:
     """ROGNAROK SCANNER network utility."""
 
     configure_logging()
+    if ctx.invoked_subcommand is None:
+        tui_main()
+
+
+@cli.command("tui")
+def tui_command() -> None:
+    """Open the full-screen terminal interface."""
+
+    tui_main()
 
 
 @cli.command("ping")
@@ -97,4 +108,3 @@ def traceroute_command(host: str, lang: str) -> None:
 
 if __name__ == "__main__":
     cli()
-

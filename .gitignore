@@ -9,4 +9,4 @@ logs/
 dist/
 build/
 *.egg-info/
-
+*.spec

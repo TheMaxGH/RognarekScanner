@@ -27,10 +27,17 @@ except ImportError:  # pragma: no cover - covered in environments without option
 class NetworkScanner:
     """Выполняет параллельный ping и traceroute через asyncio."""
 
-    def __init__(self, lang: str = "ru", parallel: int = 10, timeout: float = 2.0) -> None:
+    def __init__(
+        self,
+        lang: str = "ru",
+        parallel: int = 10,
+        timeout: float = 2.0,
+        source: str | None = None,
+    ) -> None:
         self.i18n = LocalizationManager(lang)
         self.parallel = max(1, parallel)
         self.timeout = timeout
+        self.source = source or None
         self._cancel_event = asyncio.Event()
 
     def cancel(self) -> None:
@@ -82,6 +89,7 @@ class NetworkScanner:
                 count=2,
                 interval=0.05,
                 timeout=self.timeout,
+                source=self.source,
             )
         except PermissionError as exc:
             logger.exception("Permission denied while running traceroute")
@@ -124,6 +132,7 @@ class NetworkScanner:
                 count=4,
                 interval=0.2,
                 timeout=self.timeout,
+                source=self.source,
                 privileged=True,
             )
         except PermissionError as exc:

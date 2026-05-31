@@ -1,21 +1,24 @@
 # Сборка и публикация релизов
 
-## 1. Назначение релизной сборки
+## 1. Что изменилось в сборке
 
-Релизная сборка нужна, чтобы пользователь мог запускать ROGNAROK SCANNER без установленного Python и без ручной установки зависимостей. Для этого проект собирается в исполняемые артефакты с помощью PyInstaller.
+Релизная сборка переведена на режим `--onefile`. После сборки больше не создаются две отдельные папки `net-tool` и `rognarok-scanner-gui`. Вместо этого формируется один исполняемый файл:
 
-В результате создаются отдельные пакеты для:
+```text
+rognarok-scanner.exe      # Windows
+rognarok-scanner          # Linux и macOS
+```
 
-- Windows;
-- Linux;
-- macOS.
+Этот файл является единым входом в приложение:
 
-Каждый пакет содержит два приложения:
+- запуск без аргументов открывает GUI;
+- команда `gui` также открывает GUI;
+- команда `tui` открывает полноэкранный терминальный интерфейс;
+- команды `ping` и `traceroute` работают как CLI.
 
-- `rognarok-scanner-gui` — графический интерфейс;
-- `net-tool` — консольный интерфейс.
+Важно: единый файл собирается с консольным режимом PyInstaller (`--console`), потому что он должен поддерживать CLI-вывод. На Windows при запуске GUI может появляться консольное окно. Это нормальный компромисс для одного универсального `.exe`.
 
-## 2. Локальная сборка вручную
+## 2. Локальная сборка одного файла
 
 Перед сборкой нужно установить зависимости:
 
@@ -23,63 +26,102 @@
 python -m pip install -e ".[build]"
 ```
 
+В сборку добавляются:
+
+- `src/rognarok_scanner/locales` — файлы локализации;
+- `fonts` — шрифт интерфейса;
+- `assets` — иконки приложения;
+- `assets/rognarok_icon.ico` — иконка Windows `.exe`.
+
 ### 2.1. Windows
 
 ```powershell
-python -m PyInstaller --noconfirm --clean --onedir --windowed --name rognarok-scanner-gui --add-data "src/rognarok_scanner/locales;rognarok_scanner/locales" src/rognarok_scanner/gui/app.py
-python -m PyInstaller --noconfirm --clean --onedir --console --name net-tool --add-data "src/rognarok_scanner/locales;rognarok_scanner/locales" src/rognarok_scanner/cli/main.py
+python -m PyInstaller --noconfirm --clean --onefile --console --name rognarok-scanner --icon assets/rognarok_icon.ico --add-data "src/rognarok_scanner/locales;rognarok_scanner/locales" --add-data "fonts;fonts" --add-data "assets;assets" src/rognarok_scanner/app.py
 ```
 
-Результат будет находиться в каталоге:
+Результат:
 
 ```text
-dist/
+dist/rognarok-scanner.exe
 ```
 
-### 2.2. Linux и macOS
+Примеры запуска:
+
+```powershell
+.\dist\rognarok-scanner.exe
+.\dist\rognarok-scanner.exe gui
+.\dist\rognarok-scanner.exe tui
+.\dist\rognarok-scanner.exe ping google.com --parallel 10 --lang ru
+.\dist\rognarok-scanner.exe traceroute google.com --lang ru
+```
+
+### 2.2. Linux
 
 ```bash
-python -m PyInstaller --noconfirm --clean --onedir --windowed --name rognarok-scanner-gui --add-data "src/rognarok_scanner/locales:rognarok_scanner/locales" src/rognarok_scanner/gui/app.py
-python -m PyInstaller --noconfirm --clean --onedir --console --name net-tool --add-data "src/rognarok_scanner/locales:rognarok_scanner/locales" src/rognarok_scanner/cli/main.py
+python -m PyInstaller --noconfirm --clean --onefile --console --name rognarok-scanner --icon assets/rognarok_icon.ico --add-data "src/rognarok_scanner/locales:rognarok_scanner/locales" --add-data "fonts:fonts" --add-data "assets:assets" src/rognarok_scanner/app.py
 ```
 
-В Linux может потребоваться установка системных библиотек Qt. В macOS при первом запуске может потребоваться подтверждение запуска приложения в настройках безопасности.
+Результат:
+
+```text
+dist/rognarok-scanner
+```
+
+Примеры запуска:
+
+```bash
+./dist/rognarok-scanner
+./dist/rognarok-scanner tui
+./dist/rognarok-scanner ping google.com --parallel 10 --lang ru
+./dist/rognarok-scanner traceroute google.com --lang en
+```
+
+### 2.3. macOS
+
+```bash
+python -m PyInstaller --noconfirm --clean --onefile --console --name rognarok-scanner --icon assets/rognarok_icon.ico --add-data "src/rognarok_scanner/locales:rognarok_scanner/locales" --add-data "fonts:fonts" --add-data "assets:assets" src/rognarok_scanner/app.py
+```
+
+Результат:
+
+```text
+dist/rognarok-scanner
+```
+
+При первом запуске macOS может потребовать подтверждение в настройках безопасности.
 
 ## 3. Автоматическая сборка в GitHub Releases
 
-В проект добавлен workflow:
+В проекте используется workflow:
 
 ```text
 .github/workflows/release.yml
 ```
 
-Он автоматически собирает релизные артефакты при публикации git-тега вида:
+Он запускается при публикации git-тега:
 
 ```text
 v0.1.0
 v1.0.0
 ```
 
-Workflow выполняет следующие шаги:
+Workflow выполняет:
 
-1. запускает сборку на `windows-latest`, `ubuntu-latest` и `macos-latest`;
-2. устанавливает Python и зависимости проекта;
-3. запускает тесты;
-4. собирает GUI-приложение через PyInstaller;
-5. собирает CLI-приложение через PyInstaller;
-6. упаковывает результаты в архив;
-7. прикрепляет архив к GitHub Release.
+1. сборку на `windows-latest`, `ubuntu-latest`, `macos-latest`;
+2. установку Python и зависимостей;
+3. запуск тестов;
+4. сборку единого файла `rognarok-scanner`;
+5. упаковку файла в архив;
+6. загрузку архива в GitHub Release.
 
 ## 4. Как создать релиз на GitHub
-
-В локальном репозитории нужно выполнить:
 
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-После отправки тега GitHub Actions запустит сборку. По завершении в разделе `Releases` появятся файлы:
+После завершения GitHub Actions в разделе `Releases` появятся:
 
 ```text
 rognarok-scanner-windows.zip
@@ -87,32 +129,22 @@ rognarok-scanner-linux.tar.gz
 rognarok-scanner-macos.tar.gz
 ```
 
-Если релиз создается вручную через интерфейс GitHub, можно запустить workflow через `Actions -> Build release artifacts -> Run workflow`. В этом случае архивы появятся как workflow artifacts, но к Release они прикрепляются только при сборке по тегу.
-
-## 5. Структура архива
-
-Пример структуры Windows-архива:
+Содержимое Windows-архива:
 
 ```text
 rognarok-scanner-windows.zip
-|-- rognarok-scanner-gui/
-|   |-- rognarok-scanner-gui.exe
-|   `-- служебные файлы PyInstaller
-`-- net-tool/
-    |-- net-tool.exe
-    `-- служебные файлы PyInstaller
+`-- rognarok-scanner.exe
 ```
 
-Пример запуска после распаковки:
+Содержимое Linux/macOS-архива:
 
-```powershell
-.\rognarok-scanner-gui\rognarok-scanner-gui.exe
-.\net-tool\net-tool.exe ping google.com --parallel 10 --lang ru
+```text
+rognarok-scanner-linux.tar.gz
+`-- rognarok-scanner
 ```
 
-## 6. Ограничения релизной сборки
+## 5. Ограничения
 
 PyInstaller собирает приложение под ту платформу, на которой выполняется сборка. Поэтому Windows `.exe` собирается на Windows runner, Linux-бинарник — на Linux runner, а macOS-версия — на macOS runner.
 
 ICMP-операции после сборки сохраняют те же ограничения прав доступа, что и запуск из исходного кода.
-

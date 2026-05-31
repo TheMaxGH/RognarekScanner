@@ -21,19 +21,22 @@ jobs:
             platform_name: windows
             archive_name: rognarok-scanner-windows
             data_separator: ";"
-            archive_command: Compress-Archive -Path dist/rognarok-scanner-gui,dist/net-tool -DestinationPath release/rognarok-scanner-windows.zip -Force
+            executable_path: dist/rognarok-scanner.exe
+            archive_command: Compress-Archive -Path dist/rognarok-scanner.exe -DestinationPath release/rognarok-scanner-windows.zip -Force
             artifact_path: release/rognarok-scanner-windows.zip
           - os: ubuntu-latest
             platform_name: linux
             archive_name: rognarok-scanner-linux
             data_separator: ":"
-            archive_command: tar -czf release/rognarok-scanner-linux.tar.gz -C dist rognarok-scanner-gui net-tool
+            executable_path: dist/rognarok-scanner
+            archive_command: tar -czf release/rognarok-scanner-linux.tar.gz -C dist rognarok-scanner
             artifact_path: release/rognarok-scanner-linux.tar.gz
           - os: macos-latest
             platform_name: macos
             archive_name: rognarok-scanner-macos
             data_separator: ":"
-            archive_command: tar -czf release/rognarok-scanner-macos.tar.gz -C dist rognarok-scanner-gui net-tool
+            executable_path: dist/rognarok-scanner
+            archive_command: tar -czf release/rognarok-scanner-macos.tar.gz -C dist rognarok-scanner
             artifact_path: release/rognarok-scanner-macos.tar.gz
 
     steps:
@@ -53,27 +56,19 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
-      - name: Build GUI executable
+      - name: Build unified executable
         run: >
           python -m PyInstaller
           --noconfirm
           --clean
-          --onedir
-          --windowed
-          --name rognarok-scanner-gui
-          --add-data "src/rognarok_scanner/locales${{ matrix.data_separator }}rognarok_scanner/locales"
-          src/rognarok_scanner/gui/app.py
-
-      - name: Build CLI executable
-        run: >
-          python -m PyInstaller
-          --noconfirm
-          --clean
-          --onedir
+          --onefile
           --console
-          --name net-tool
+          --name rognarok-scanner
+          --icon assets/rognarok_icon.ico
           --add-data "src/rognarok_scanner/locales${{ matrix.data_separator }}rognarok_scanner/locales"
-          src/rognarok_scanner/cli/main.py
+          --add-data "fonts${{ matrix.data_separator }}fonts"
+          --add-data "assets${{ matrix.data_separator }}assets"
+          src/rognarok_scanner/app.py
 
       - name: Prepare release directory
         run: mkdir release
@@ -93,4 +88,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.artifact_path }}
-
