@@ -1,0 +1,96 @@
+name: Build release artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform_name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_name: windows
+            archive_name: rognarok-scanner-windows
+            data_separator: ";"
+            archive_command: Compress-Archive -Path dist/rognarok-scanner-gui,dist/net-tool -DestinationPath release/rognarok-scanner-windows.zip -Force
+            artifact_path: release/rognarok-scanner-windows.zip
+          - os: ubuntu-latest
+            platform_name: linux
+            archive_name: rognarok-scanner-linux
+            data_separator: ":"
+            archive_command: tar -czf release/rognarok-scanner-linux.tar.gz -C dist rognarok-scanner-gui net-tool
+            artifact_path: release/rognarok-scanner-linux.tar.gz
+          - os: macos-latest
+            platform_name: macos
+            archive_name: rognarok-scanner-macos
+            data_separator: ":"
+            archive_command: tar -czf release/rognarok-scanner-macos.tar.gz -C dist rognarok-scanner-gui net-tool
+            artifact_path: release/rognarok-scanner-macos.tar.gz
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,build]"
+
+      - name: Run tests
+        run: python -m pytest
+
+      - name: Build GUI executable
+        run: >
+          python -m PyInstaller
+          --noconfirm
+          --clean
+          --onedir
+          --windowed
+          --name rognarok-scanner-gui
+          --add-data "src/rognarok_scanner/locales${{ matrix.data_separator }}rognarok_scanner/locales"
+          src/rognarok_scanner/gui/app.py
+
+      - name: Build CLI executable
+        run: >
+          python -m PyInstaller
+          --noconfirm
+          --clean
+          --onedir
+          --console
+          --name net-tool
+          --add-data "src/rognarok_scanner/locales${{ matrix.data_separator }}rognarok_scanner/locales"
+          src/rognarok_scanner/cli/main.py
+
+      - name: Prepare release directory
+        run: mkdir release
+
+      - name: Pack artifacts
+        shell: pwsh
+        run: ${{ matrix.archive_command }}
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive_name }}
+          path: ${{ matrix.artifact_path }}
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact_path }}
+
